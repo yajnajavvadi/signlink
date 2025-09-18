@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SignLink — Learning App Prototype</title>
+<style>
+  /* ---------- Reset / Base ---------- */
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial; background:linear-gradient(180deg,#f7fbff,#eef7ff); color:#222;}
+  a{color:inherit}
+  button{font-family:inherit}
+
+  /* ---------- Top bar ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:#0b65d1;color:white;box-shadow:0 6px 18px rgba(11,101,209,0.12)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:46px;height:46px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#0b65d1;font-weight:800;font-size:18px;box-shadow:0 4px 10px rgba(11,101,209,0.08)
+  }
+  .appname{font-size:18px;font-weight:700}
+  .tagline{font-size:12px;opacity:.9}
+
+  /* ---------- Layout ---------- */
+  .container{max-width:1100px;margin:28px auto;padding:18px}
+  .card{background:white;border-radius:12px;padding:18px;box-shadow:0 6px 20px rgba(20,40,80,0.06);margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr;}.right-col{order:2}}
+
+  /* ---------- Navigation ---------- */
+  .nav{display:flex;gap:8px;flex-wrap:wrap}
+  .nav button{background:transparent;border:1px solid rgba(11,101,209,0.12);padding:8px 12px;border-radius:8px;color:#0b65d1;cursor:pointer}
+  .nav .primary{background:#0b65d1;color:#fff;border:none}
+
+  /* ---------- Forms ---------- */
+  input[type=text], input[type=password], input[type=email], input[type=date], select { width:100%; padding:10px;border-radius:8px;border:1px solid #e6eef9;background:#fbfdff }
+  .row{display:flex;gap:10px}
+  .row > *{flex:1}
+
+  /* ---------- Sections & Titles ---------- */
+  h1{margin:0 0 6px 0;font-size:22px}
+  h2{margin:6px 0 12px 0;font-size:18px}
+  p.small{margin:6px 0 0 0;color:#555}
+
+  /* ---------- Buttons ---------- */
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:none;background:#0b65d1;color:white;cursor:pointer}
+  .btn.secondary{background:white;color:#0b65d1;border:1px solid #dbefff}
+  .icon-btn{background:#fff;border-radius:8px;padding:8px;border:1px solid #eef7ff;cursor:pointer}
+
+  /* ---------- Dictionary list ---------- */
+  .dict-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media (max-width:700px){.dict-grid{grid-template-columns:1fr}}
+  .dict-item{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:10px;border:1px solid #f0f6ff;background:linear-gradient(180deg,#fff,#fbfdff)}
+  .dict-thumb{width:110px;height:80px;border-radius:8px;background:#f5f8ff;display:flex;align-items:center;justify-content:center;font-weight:700;color:#0b65d1}
+  .dict-body{flex:1}
+
+  /* ---------- Lesson view ---------- */
+  .lesson-step{margin-top:12px;padding:12px;border-radius:8px;background:#fbfdff;border:1px solid #eef7ff}
+
+  /* ---------- Quiz ---------- */
+  .quiz-opt{padding:12px;border-radius:10px;margin:8px 0;border:1px solid #eef7ff;background:white;cursor:pointer}
+  .quiz-opt.correct{border-color:#2ecc71;background:linear-gradient(180deg,#f7fff7,#ecfff0)}
+  .quiz-opt.wrong{border-color:#ff6b6b;background:linear-gradient(180deg,#fff7f7,#fff0f0)}
+
+  /* ---------- Progress Bar / Badges ---------- */
+  .progress-shell{height:14px;background:#eee;border-radius:999px;overflow:hidden}
+  .progress-fill{height:14px;background:linear-gradient(90deg,#4ade80,#06b6d4);width:0%}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .badge{background:linear-gradient(180deg,#fff3e0,#fff6ee);border-radius:8px;padding:8px 10px;border:1px solid #ffe9c9;color:#b45309;font-weight:700}
+
+  /* ---------- Sidebar small widgets ---------- */
+  .widget{padding:12px;border-radius:8px;background:linear-gradient(180deg,#fff,#fbfdff);border:1px solid #eef7ff}
+  .small{font-size:13px;color:#555}
+
+  /* ---------- Footer ---------- */
+  footer{margin-top:18px;text-align:center;color:#777;font-size:13px;padding:18px}
+
+  /* ---------- Player ---------- */
+  video{width:100%;border-radius:8px;background:black}
+
+  /* ---------- tiny helpers ---------- */
+  .muted{color:#666;font-size:13px}
+  .flex{display:flex;align-items:center;gap:8px}
+  .space{flex:1}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand">
+    <div class="logo">SL</div>
+    <div>
+      <div class="appname">SignLink</div>
+      <div class="tagline">A learning app for Deaf &amp; Mute people</div>
+    </div>
+  </div>
+
+  <div id="top-actions" style="display:flex;gap:10px">
+    <div id="logged-out-actions">
+      <button class="btn" onclick="showPanel('signup')">Create Account</button>
+      <button class="btn secondary" onclick="showPanel('login')">Sign In</button>
+    </div>
+    <div id="logged-in-actions" style="display:none;align-items:center;gap:10px">
+      <div id="nav-buttons" style="display:flex;gap:8px">
+        <button class="icon-btn" onclick="navigate('home')">Home</button>
+        <button class="icon-btn" onclick="navigate('basic')">Basic</button>
+        <button class="icon-btn" onclick="navigate('advanced')">Advanced</button>
+      </div>
+      <div id="user-mini" style="display:flex;align-items:center;gap:10px">
+        <div id="mini-name" style="font-weight:700"></div>
+        <button class="icon-btn" onclick="navigate('profile')">Profile</button>
+        <button class="icon-btn" onclick="signout()">Sign Out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="container">
+  <div id="panels">
+
+    <!-- SIGNUP PANEL -->
+    <div id="panel-signup" class="card">
+      <h1>Create account</h1>
+      <p class="small">Create a free SignLink account.</p>
+      <div style="margin-top:12px">
+        <div class="row" style="margin-bottom:8px">
+          <input id="su-name" type="text" placeholder="Full name" />
+          <input id="su-age" type="text" placeholder="Age" />
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <input id="su-gender" type="text" placeholder="Gender (e.g., Female / Male / Other)" />
+          <input id="su-dob" type="date" placeholder="Date of birth" />
+        </div>
+        <div style="margin-bottom:8px">
+          <input id="su-email" type="email" placeholder="Email" />
+        </div>
+        <div style="margin-bottom:12px">
+          <input id="su-pass" type="password" placeholder="Password" />
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn" onclick="signup()">Create Account</button>
+          <button class="btn secondary" onclick="showPanel('login')">Already have account? Sign in</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGIN PANEL -->
+    <div id="panel-login" class="card" style="display:none">
+      <h1>Sign in</h1>
+      <p class="small">Sign in with email and password</p>
+      <div style="margin-top:12px">
+        <input id="li-email" type="email" placeholder="Email" style="margin-bottom:8px" />
+        <input id="li-pass" type="password" placeholder="Password" style="margin-bottom:12px" />
+        <div style="display:flex;gap:10px">
+          <button class="btn" onclick="login()">Sign In</button>
+          <button class="btn secondary" onclick="showPanel('signup')">Create account</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAYOUT: Main content + sidebar -->
+    <div class="grid">
+
+      <!-- LEFT: main area -->
+      <div>
+
+        <!-- HOME / LANDING -->
+        <div id="panel-home" class="card" style="display:none">
+          <h1>Welcome to SignLink</h1>
+          <p class="small">Learn Indian Sign Language with local lessons, quizzes, badges and offline support.</p>
+
+          <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+            <button class="btn" onclick="navigate('basic')">Basic MVP Features</button>
+            <button class="btn secondary" onclick="navigate('advanced')">Advanced Features</button>
+          </div>
+
+          <div style="margin-top:12px" class="card">
+            <h2 style="margin-top:0">Quick demo flow </h2>
+            <ol>
+              <li>Open Sign Dictionary</li>
+              <li>Play Lesson</li>
+              <li>Take Quiz  → earn badges</li>
+              <li>Download videos for offline </li>
+              <li>Show Profile</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- BASIC FEATURES -->
+        <div id="panel-basic" class="card" style="display:none">
+          <h1>Basic MVP Features</h1>
+          <p class="small"></p>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn" onclick="navigate('dictionary')">Sign Dictionary</button>
+            <button class="btn" onclick="navigate('lessons')">Interactive Lessons</button>
+            <button class="btn" onclick="navigate('gamification')">Gamification</button>
+            <button class="btn" onclick="navigate('tracking')">Progress Tracking</button>
+            <button class="btn" onclick="navigate('offline')">Offline Mode</button>
+            <button class="btn" onclick="navigate('languages')">Multi-language Support</button>
+          </div>
+        </div>
+
+        <!-- ADVANCED FEATURES -->
+        <div id="panel-advanced" class="card" style="display:none">
+          <h1>Advanced Features</h1>
+          <p class="small">Planned/Prototype placeholders — each button opens a demo workspace or explanation.</p>
+          <div style="margin-top:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px">
+            <button class="btn secondary" onclick="alert('Gesture recognition: planned on-device ML (MediaPipe/TensorFlow Lite). Demo stub shown)')">Gesture recognition</button>
+            <button class="btn secondary" onclick="alert('Speech ↔ Sign converter: cloud/edge speech models + NMT. Stub)')">Speech - Sign converter</button>
+            <button class="btn secondary" onclick="navigate('teacher')">Teacher dashboard (stub)</button>
+            <button class="btn secondary" onclick="alert('Corporate training modules: bulk enroll & training flow (stub)')">Corporate modules</button>
+            <button class="btn secondary" onclick="alert('Accessibility features: subtitles, high-contrast, larger text, haptic cues (stub)')">Accessibility</button>
+            <button class="btn secondary" onclick="navigate('chat')">Community / Chat support (stub)</button>
+            <button class="btn secondary" onclick="alert('More advanced features planned...')">More...</button>
+          </div>
+        </div>
+
+        <!-- DICTIONARY (10 words) -->
+        <div id="panel-dictionary" class="card" style="display:none">
+          <h1>Sign Dictionary (10 basic ISL words)</h1>
+          <p class="small">Each card has image/animation & video. Videos are sample mp4s; replace with ISL assets for final demo.</p>
+
+          <div id="dict-list" class="dict-grid" style="margin-top:12px"></div>
+        </div>
+
+        <!-- LESSONS -->
+        <div id="panel-lessons" class="card" style="display:none">
+          <h1>Interactive Lessons</h1>
+          <p class="small">Step-by-step tutorials. Complete steps to update progress.</p>
+
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+            <div class="card" style="flex:1">
+              <h2>Lesson A — Greetings (3 steps)</h2>
+              <p class="small">Hello, Thank you, Sorry</p>
+              <div class="lesson-step">
+                <div id="lessonA-step-title"><b>Step 1</b>: Hello</div>
+                <video id="lessonA-video" controls src=""></video>
+                <div style="display:flex;gap:8px;margin-top:8px">
+                  <button class="btn" onclick="lessonNext('A')">Next</button>
+                  <button class="btn secondary" onclick="completeLesson('lessonA')">Mark Complete</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="flex:1">
+              <h2>Lesson B — Everyday (4 steps)</h2>
+              <p class="small">Yes, No, Please, Sorry</p>
+              <div class="lesson-step">
+                <div id="lessonB-step-title"><b>Step 1</b>: Yes</div>
+                <video id="lessonB-video" controls src=""></video>
+                <div style="display:flex;gap:8px;margin-top:8px">
+                  <button class="btn" onclick="lessonNext('B')">Next</button>
+                  <button class="btn secondary" onclick="completeLesson('lessonB')">Mark Complete</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" id="lessons-log" class="muted"></div>
+        </div>
+
+        <!-- GAMIFICATION (quiz, progress, badges) -->
+        <div id="panel-gamification" class="card" style="display:none">
+          <h1>Gamification</h1>
+          <p class="small">Quiz, progress bar, badges (badge awarded for each 2 correct answers).</p>
+
+          <div style="margin-top:12px">
+            <div id="quiz-area"></div>
+
+            <div style="margin-top:12px" class="card">
+              <h2>Your Progress</h2>
+              <div class="progress-shell"><div id="global-progress" class="progress-fill" style="width:0%"></div></div>
+              <div class="badges" id="badges-area" style="margin-top:6px"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROGRESS TRACKING -->
+        <div id="panel-tracking" class="card" style="display:none">
+          <h1>Progress Tracking</h1>
+          <p class="small">Shows completed lessons and a download option for lesson videos.</p>
+          <div id="tracking-list" style="margin-top:12px"></div>
+        </div>
+
+        <!-- OFFLINE MODE -->
+        <div id="panel-offline" class="card" style="display:none">
+          <h1>Offline Mode</h1>
+          <p class="small">Videos you downloaded will appear here. For this prototype, downloaded videos are tracked in localStorage.</p>
+          <div id="offline-list" style="margin-top:12px"></div>
+        </div>
+
+        <!-- LANGUAGES -->
+        <div id="panel-languages" class="card" style="display:none">
+          <h1>Multi-language Support</h1>
+          <p class="small">Switch prototype interface between English, Hindi and Telugu.</p>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn" onclick="setLang('en')">English</button>
+            <button class="btn" onclick="setLang('hi')">हिंदी (Hindi)</button>
+            <button class="btn" onclick="setLang('te')">తెలుగు (Telugu)</button>
+          </div>
+          <div style="margin-top:12px" id="lang-note" class="muted"></div>
+        </div>
+
+        <!-- TEACHER DASHBOARD (stub) -->
+        <div id="panel-teacher" class="card" style="display:none">
+          <h1>Teacher Dashboard (Prototype)</h1>
+          <p class="small">A simple view where teachers can see student progress. This is a local prototype; in a real app it will be on a backend (Firebase / Firestore).</p>
+          <div id="teacher-view" style="margin-top:12px"></div>
+        </div>
+
+        <!-- CHAT (stub) -->
+        <div id="panel-chat" class="card" style="display:none">
+          <h1>Community Chat (Stub)</h1>
+          <p class="small">For hackathon demo this is a placeholder illustrating future chat support.</p>
+          <div class="muted">Chat is not active in prototype — this would be implemented with a realtime backend.</div>
+        </div>
+
+        <!-- PROFILE -->
+        <div id="panel-profile" class="card" style="display:none">
+          <h1>Profile</h1>
+          <div style="display:flex;gap:12px;align-items:center">
+            <div style="width:88px;height:88px;border-radius:12px;background:#f6fbff;display:flex;align-items:center;justify-content:center;font-weight:800;color:#0b65d1;font-size:22px">U</div>
+            <div>
+              <div style="font-weight:700" id="profile-name">—</div>
+              <div class="muted" id="profile-email">—</div>
+              <div style="margin-top:8px">
+                <div><b>Age:</b> <span id="profile-age">—</span></div>
+                <div><b>Gender:</b> <span id="profile-gender">—</span></div>
+                <div><b>DOB:</b> <span id="profile-dob">—</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div> <!-- /left main -->
+
+      <!-- RIGHT: sidebar -->
+      <div class="right-col">
+        <div class="widget card">
+          <h2 style="margin:0 0 6px 0">Quick actions</h2>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <button class="btn" onclick="navigate('dictionary')">Open Dictionary</button>
+            <button class="btn secondary" onclick="navigate('lessons')">Open Lessons</button>
+            <button class="btn secondary" onclick="navigate('gamification')">Take Quiz</button>
+            <button class="btn secondary" onclick="navigate('offline')">Offline</button>
+          </div>
+        </div>
+
+        <div class="widget card" style="margin-top:12px">
+          <h3 style="margin:0">Your status</h3>
+          <div style="margin-top:8px">
+            <div class="small">Progress</div>
+            <div class="progress-shell" style="margin-top:8px"><div id="sidebar-progress" class="progress-fill" style="width:0%"></div></div>
+            <div class="badges" id="sidebar-badges" style="margin-top:10px"></div>
+          </div>
+        </div>
+
+        <div class="widget card" style="margin-top:12px">
+          <h3 style="margin:0">About Prototype</h3>
+          <p class="small" style="margin-top:6px">This single-file prototype demonstrates core features you requested for the Smart India Hackathon. Replace demo videos with your ISL assets for final submission.</p>
+        </div>
+      </div>
+
+    </div> <!-- /grid -->
+  </div>
+
+  <footer>SignLink &middot; Prototype for Smart India Hackathon — built for demo purposes</footer>
+</div>
+
+<!-- ---------- DATA & SCRIPTS ---------- -->
+<script>
+/* -------------------------
+   Data: dictionary, lessons, quiz (sample)
+   Notes:
+   - Videos use sample mp4s from w3schools; replace with your own ISL videos.
+   - To run fully offline, put mp4 files in same folder and update the `video` fields to local file names (e.g., "hello.mp4").
+--------------------------*/
+
+const DICTIONARY = [
+  { id:'w1', word:{en:'Hello',hi:'नमस्ते',te:'నమస్కారం'}, thumbEmoji:'👋', image:null, video:'https://www.w3schools.com/html/mov_bbb.mp4', desc:{en:'Wave hand to greet',hi:'हाथ हिलाकर अभिवादन',te:'చేతి జాప్యంతో శుభాశయం'}},
+  { id:'w2', word:{en:'Thank you',hi:'धन्यवाद',te:'ధన్యవాదాలు'}, thumbEmoji:'🙏', video:'https://www.w3schools.com/html/mov_bbb.mp4', desc:{en:'Touch chin and move forward',hi:'ठोड़ी को छूकर आगे की ओर',te:'చింకు తాకి ముందుకు తీసుకువెళ్ళడం'}},
+  { id:'w3', word:{en:'Sorry',hi:'माफ़ कीजिये',te:'క్షమించండి'}, thumbEmoji:'😔', video:'https://www.w3schools.com/html/mov_bbb.mp4'},
+  { id:'w4', word:{en:'Yes',hi:'हाँ',te:'అవును'}, thumbEmoji:'👍', video:'https://www.w3schools.com/html/mov_bbb.mp4'},
+  { id:'w5', word:{en:'No',hi:'नहीं',te:'కాదు'}, thumbEmoji:'✋', video:'https://www.w3schools.com/html/mov_bbb.mp4'},
+  { id:'w6', word:{en:'Please',hi:'कृपया',te:'దయచేసి'}, thumbEmoji:'🤲', video:'https://www.w3schools.com/html/mov_bbb.mp4'},
+  { id:'w7', word:{en:'Help',hi:'मदद',te:'సహాయం'}, thumbEmoji:'🆘', video:'https://www.w3schools.com/html/mov_bbb.mp4'},
+  { id:'w8', word:{en:'Eat',hi:'खाना',te:'తినెదం'}, thumbEmoji:'🍽️', video:'https://www.w3schools.com/html/mov_bbb.mp4'},
+  { id:'w9', word:{en:'Water',hi:'पानी',te:'నీరు'}, thumbEmoji:'💧', video:'https://www.w3schools.com/html/mov_bbb.mp4'},
+  { id:'w10', word:{en:'Friend',hi:'मित्र',te:'మిత్రుడు'}, thumbEmoji:'🧑‍🤝‍🧑', video:'https://www.w3schools.com/html/mov_bbb.mp4'}
+];
+
+const LESSONS = {
+  lessonA: {
+    id:'lessonA', title:{en:'Greetings',hi:'अभिवादन',te:'వందనం'},
+    steps:[
+      {id:'a1', title:{en:'Hello',hi:'नमस्ते',te:'నమస్కారం'}, video:DICTIONARY[0].video, note:{en:'Wave hand once',hi:'एक बार हाथ हिलाएं',te:'ఒకసారి చేతి జాప్యం'}},
+      {id:'a2', title:{en:'Thank you',hi:'धन्यवाद',te:'ధన్యవాదాలు'}, video:DICTIONARY[1].video, note:{en:'Touch chin and move forward',hi:'ठोड़ी को छूकर आगे की ओर',te:'చింకు తాకి ముందుకు తీసుకువెళ్ళడం'}},
+      {id:'a3', title:{en:'Sorry',hi:'माफ़ कीजिये',te:'క్షమించండి'}, video:DICTIONARY[2].video, note:{en:'Pat chest lightly',hi:'छाति पर हल्का थपथपाना',te:'గుండెను సున్నితంగా తడవడం'}}
+    ]
+  },
+  lessonB: {
+    id:'lessonB', title:{en:'Daily words',hi:'रोज़मर्रा के शब्द',te:'దినచర్య పదాలు'},
+    steps:[
+      {id:'b1', title:{en:'Yes',hi:'हाँ',te:'అవును'}, video:DICTIONARY[3].video, note:{en:'Nod head',hi:'सिर हिलाएं',te:'వక్కలించుకోవడం'}},
+      {id:'b2', title:{en:'No',hi:'नहीं',te:'కాదు'}, video:DICTIONARY[4].video, note:{en:'Shake head',hi:'सिर हिलाएं (ना)',te:'తల నెగ్గించడం (కాదు)'}},
+      {id:'b3', title:{en:'Please',hi:'कृपया',te:'దయచేసి'}, video:DICTIONARY[5].video, note:{en:'Hold hands together',hi:'हाथ जोड़ना',te:'చేతులు చేర్చుకోవటం'}},
+      {id:'b4', title:{en:'Help',hi:'मदद',te:'సహాయం'}, video:DICTIONARY[6].video, note:{en:'Gesture for assistance',hi:'मदद के लिए इशारा',te:'సహాయార్థ సంకేతం'}}
+    ]
+  }
+};
+
+const QUIZ = [
+  {q:{en:'Which sign is commonly used for "Hello"?',hi:'\"Hello\" के लिए सामान्य संकेत कौन सा है?',te:'\"హలో\" కోసం సాధారణ సంకేతం ఏది?'}, options:['Wave','Touch chin','Pat chest'], answer:0},
+  {q:{en:'Which sign indicates "Thank you"?',hi:'\"Thank you\" के लिए कौन सा संकेत है?',te:'\"ధన్యవాదాలు\" కోసం సంకేతం ఏది?'}, options:['Wave','Touch chin & move forward','Nod head'], answer:1},
+  {q:{en:'How do you sign "Sorry"?',hi:'\"Sorry\" कैसे साइन करते हैं?',te:'\"క్షమించండి\" ఎలా సైన్ చేస్తారు?'}, options:['Pat chest','Clap','Raise hand'], answer:0},
+  {q:{en:'Which sign means "Yes"?',hi:'\"Yes\" का संकेत कौन सा है?',te:'\"అవును\" సంకేతం ఏది?'}, options:['Nod head','Shake head','Wink'], answer:0},
+  {q:{en:'Which sign means "No"?',hi:'\"No\" का संकेत कौन सा है?',te:'\"కాదు\" సంకేతం ఏది?'}, options:['Shake head','Thumbs up','Wave'], answer:0},
+  {q:{en:'"Please" is typically shown by:',hi:'\"Please\" सामान्यतः किस तरह दिखाया जाता है?',te:'\"దయచేసి\" సాధారణంగా ఎలా చూపిస్తారు?'}, options:['Holding hands together','Touching chin','Stomping foot'], answer:0},
+  {q:{en:'How do you indicate "Help"?',hi:'\"Help\" कैसे दिखाते हैं?',te:'\"సహాయం\" ఎలా సూచిస్తారు?'}, options:['Gesture for assistance','Waving both hands','Kicking'], answer:0},
+  {q:{en:'Sign for "Water" often resembles:',hi:'\"Water\" का संकेत अक्सर किस जैसा होता है?',te:'\"నీరు\" సంకేతం సాధారణంగా ఏమిటి?'}, options:['Drinking motion','Pointing','Handshake'], answer:0},
+  {q:{en:'How many correct answers required for one badge in this demo?',hi:'इस डेमो में एक बैज के लिए कितने सही उत्तर चाहिए?',te:'ఈ డెమోలో ఒక బాడ్జ్ కోసం ఎంతమంది సరైన జవాబులు అవసరం?'}, options:['2','3','4'], answer:0},
+  {q:{en:'Which feature helps when internet is unreliable?',hi:'कौन सी सुविधा अनन्य इंफो होने पर मदद करती है?',te:'ఇంటర్నెట్ ఉండకపోవడానికీ సహాయపడే ఫీచర్ ఏది?'}, options:['Offline mode','Live chat','Video streaming'], answer:0},
+  {q:{en:'Where should teachers check student progress?',hi:'शिक्षक छात्र प्रगति कहाँ देखें?',te:'ఉపాధ్యాయులు విద్యార్థుల పురోగతిని ఎక్కడ చూడాలి?'}, options:['Teacher dashboard','Dictionary','Offline list'], answer:0},
+  {q:{en:'Which is NOT an advanced feature (in our list)?',hi:'हमारी सूची में कौन सी उन्नत सुविधा नहीं है?',te:'మా జాబితాలో ఏది యాడ్వాన్స్ ఫీచర్ కాదు?'}, options:['Sign Dictionary','Gesture recognition','Speech - Sign converter'], answer:0}
+];
+
+/* -------------------------
+   Local state storage keys
+--------------------------*/
+const KEY_USER = 'signlink_user_v1';           // stores user object
+const KEY_PROGRESS = 'signlink_progress_v1';   // {lessonId: percent}
+const KEY_DOWNLOADS = 'signlink_downloads_v1'; // {videoId: {id, title, video}}
+const KEY_BADGES = 'signlink_badges_v1';       // array of badges earned
+const KEY_QUIZ_SCORE = 'signlink_quizscore_v1';// {correct: n, total: n}
+
+/* -------------------------
+   Initialization & UI helpers
+--------------------------*/
+let state = {
+  lang: 'en',
+  currentUser: null,
+  lessonState: { A:0, B:0 }, // step index
+  quiz: { index:0, correct:0, answered:[] }
+};
+
+function __(obj){
+  // helper to pick language text
+  if(!obj) return '';
+  return obj[state.lang] || obj['en'] || '';
+}
+
+function showPanel(panelId){
+  // show signup/login or hide
+  document.getElementById('panel-signup').style.display = panelId==='signup' ? 'block':'none';
+  document.getElementById('panel-login').style.display = panelId==='login' ? 'block':'none';
+  if(panelId!=='signup' && panelId!=='login') {
+    // hide signup/login and show home by default if user signed in
+    document.getElementById('panel-signup').style.display='none';
+    document.getElementById('panel-login').style.display='none';
+  }
+}
+
+/* -------------------------
+   Auth: signup/login/signout
+--------------------------*/
+function signup(){
+  const name = document.getElementById('su-name').value.trim();
+  const age = document.getElementById('su-age').value.trim();
+  const gender = document.getElementById('su-gender').value.trim();
+  const dob = document.getElementById('su-dob').value;
+  const email = document.getElementById('su-email').value.trim().toLowerCase();
+  const pass = document.getElementById('su-pass').value;
+  if(!name || !email || !pass){ alert('Please fill name, email and password'); return; }
+  const user = { name, age, gender, dob, email, pass };
+  localStorage.setItem(KEY_USER, JSON.stringify(user));
+  alert('Account created locally. Now sign in.');
+  showSignedOut();
+  showPanel('login');
+}
+
+function login(){
+  const email = document.getElementById('li-email').value.trim().toLowerCase();
+  const pass = document.getElementById('li-pass').value;
+  const stored = JSON.parse(localStorage.getItem(KEY_USER) || 'null');
+  if(stored && stored.email === email && stored.pass === pass){
+    state.currentUser = stored;
+    localStorage.setItem('signlink_loggedin_v1', 'true');
+    showSignedIn();
+    navigate('home');
+    renderProfile();
+    loadAllPanels(); // load content after login
+  } else {
+    alert('Invalid credentials');
+  }
+}
+
+function signout(){
+  state.currentUser = null;
+  localStorage.removeItem('signlink_loggedin_v1');
+  showSignedOut();
+  navigateToPanelAtStartup();
+}
+
+/* UI changes for login state */
+function showSignedIn(){
+  document.getElementById('logged-out-actions').style.display='none';
+  document.getElementById('logged-in-actions').style.display='flex';
+  document.getElementById('mini-name').innerText = (state.currentUser && state.currentUser.name.split(' ')[0]) || 'User';
+}
+function showSignedOut(){
+  document.getElementById('logged-out-actions').style.display='flex';
+  document.getElementById('logged-in-actions').style.display='none';
+  document.getElementById('mini-name').innerText = '';
+}
+
+/* On startup, check if previously logged in */
+function navigateToPanelAtStartup(){
+  const logged = localStorage.getItem('signlink_loggedin_v1') === 'true';
+  if(logged){
+    const stored = JSON.parse(localStorage.getItem(KEY_USER) || 'null');
+    state.currentUser = stored;
+    showSignedIn();
+    navigate('home');
+    renderProfile();
+    loadAllPanels();
+  } else {
+    // show signup by default
+    showPanel('signup');
+    // hide all app panels
+    ['home','basic','advanced','dictionary','lessons','gamification','tracking','offline','languages','teacher','chat','profile'].forEach(id=>{
+      document.getElementById('panel-'+id).style.display='none';
+    });
+  }
+}
+
+/* -------------------------
+   NAVIGATION (switch visible panel)
+--------------------------*/
+function navigate(panelKey){
+  // hide all
+  ['home','basic','advanced','dictionary','lessons','gamification','tracking','offline','languages','teacher','chat','profile'].forEach(id=>{
+    const el = document.getElementById('panel-'+id);
+    if(el) el.style.display = 'none';
+  });
+  // show requested
+  const showEl = document.getElementById('panel-'+panelKey);
+  if(showEl) showEl.style.display = 'block';
+  // hide signup/login
+  document.getElementById('panel-signup').style.display='none';
+  document.getElementById('panel-login').style.display='none';
+  // show logged-in nav
+  document.getElementById('panel-home').style.display = (panelKey==='home' || panelKey==='basic' || panelKey==='advanced' || panelKey==='dictionary' || panelKey==='lessons' || panelKey==='gamification' || panelKey==='tracking' || panelKey==='offline' || panelKey==='languages' || panelKey==='teacher' || panelKey==='chat' || panelKey==='profile') ? 'block' : 'none';
+  // store last open panel
+  localStorage.setItem('signlink_lastpanel_v1', panelKey);
+  // some lazy renders
+  if(panelKey==='dictionary') renderDictionary();
+  if(panelKey==='lessons') initLessons();
+  if(panelKey==='gamification') initQuiz();
+  if(panelKey==='tracking') renderTracking();
+  if(panelKey==='offline') renderOffline();
+  if(panelKey==='teacher') renderTeacher();
+  if(panelKey==='profile') renderProfile();
+}
+
+/* -------------------------
+   Dictionary render + download
+--------------------------*/
+function renderDictionary(){
+  const wrap = document.getElementById('dict-list');
+  wrap.innerHTML = '';
+  const downloads = JSON.parse(localStorage.getItem(KEY_DOWNLOADS) || '{}');
+  DICTIONARY.forEach(item=>{
+    const title = __(item.word);
+    const desc = __(item.desc) || '';
+    const div = document.createElement('div');
+    div.className = 'dict-item';
+    div.innerHTML = `
+      <div class="dict-thumb">${item.thumbEmoji || ''}</div>
+      <div class="dict-body">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${title}</b><div class="muted" style="font-size:13px">${desc}</div></div>
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+            <button class="btn" onclick="playVideo('${item.id}')">Play</button>
+            <button class="btn secondary" onclick="downloadVideo('${item.id}')">${downloads[item.id] ? 'Downloaded' : 'Download'}</button>
+          </div>
+        </div>
+        <div style="margin-top:8px;display:none" id="video-${item.id}"><video controls src="${item.video}"></video></div>
+      </div>
+    `;
+    wrap.appendChild(div);
+  });
+}
+
+function playVideo(id){
+  const el = document.getElementById('video-'+id);
+  if(!el) return;
+  // toggle visibility
+  el.style.display = el.style.display === 'block' ? 'none' : 'block';
+}
+
+function downloadVideo(id){
+  // prototype: we simply mark video as downloaded (in real app, pipe to file system)
+  const item = DICTIONARY.find(x=>x.id===id);
+  if(!item) return;
+  const downloads = JSON.parse(localStorage.getItem(KEY_DOWNLOADS) || '{}');
+  downloads[id] = { id: id, title: __(item.word), video: item.video, downloadedAt: Date.now() };
+  localStorage.setItem(KEY_DOWNLOADS, JSON.stringify(downloads));
+  renderDictionary();
+  alert(`'${__(item.word)}' marked as downloaded. For a fully offline demo, replace video URL with a local file and load the HTML from disk.`);
+  renderOffline();
+}
+
+/* -------------------------
+   Lessons: step progression and completion
+--------------------------*/
+function initLessons(){
+  // set first video srcs
+  document.getElementById('lessonA-video').src = LESSONS.lessonA.steps[0].video;
+  document.getElementById('lessonA-step-title').innerText = `${__(LESSONS.lessonA.title)} - ${__(LESSONS.lessonA.steps[0].title)}`;
+  document.getElementById('lessonB-video').src = LESSONS.lessonB.steps[0].video;
+  document.getElementById('lessonB-step-title').innerText = `${__(LESSONS.lessonB.title)} - ${__(LESSONS.lessonB.steps[0].title)}`;
+  // restore progress
+  const prog = JSON.parse(localStorage.getItem(KEY_PROGRESS) || '{}');
+  const log = document.getElementById('lessons-log');
+  log.innerText = `Saved progress: ${JSON.stringify(prog)}`;
+}
+
+function lessonNext(which){
+  if(which==='A'){
+    let idx = state.lessonState.A || 0;
+    idx++;
+    if(idx >= LESSONS.lessonA.steps.length) idx = LESSONS.lessonA.steps.length -1;
+    state.lessonState.A = idx;
+    document.getElementById('lessonA-video').src = LESSONS.lessonA.steps[idx].video;
+    document.getElementById('lessonA-step-title').innerText = `${__(LESSONS.lessonA.title)} - ${__(LESSONS.lessonA.steps[idx].title)}`;
+    saveLessonProgress('lessonA', Math.round(((idx+1)/LESSONS.lessonA.steps.length)*100));
+  } else {
+    let idx = state.lessonState.B || 0;
+    idx++;
+    if(idx >= LESSONS.lessonB.steps.length) idx = LESSONS.lessonB.steps.length -1;
+    state.lessonState.B = idx;
+    document.getElementById('lessonB-video').src = LESSONS.lessonB.steps[idx].video;
+    document.getElementById('lessonB-step-title').innerText = `${__(LESSONS.lessonB.title)} - ${__(LESSONS.lessonB.steps[idx].title)}`;
+    saveLessonProgress('lessonB', Math.round(((idx+1)/LESSONS.lessonB.steps.length)*100));
+  }
+  document.getElementById('lessons-log').innerText = `Lesson progress: A=${state.lessonState.A+1}/${LESSONS.lessonA.steps.length}, B=${state.lessonState.B+1}/${LESSONS.lessonB.steps.length}`;
+}
+
+function saveLessonProgress(lessonId, percent){
+  const p = JSON.parse(localStorage.getItem(KEY_PROGRESS) || '{}');
+  p[lessonId] = percent;
+  localStorage.setItem(KEY_PROGRESS, JSON.stringify(p));
+  updateGlobalProgress();
+}
+
+/* Manual complete button */
+function completeLesson(lessonId){
+  saveLessonProgress(lessonId, 100);
+  alert('Lesson marked complete');
+}
+
+/* -------------------------
+   Quiz & badges logic
+--------------------------*/
+function initQuiz(){
+  // reset quiz state
+  state.quiz = { index:0, correct:0, answered:[] };
+  renderQuiz();
+  updateGlobalProgress();
+}
+
+function initQuizIfNeeded(){
+  if(!state.quiz || state.quiz.index === undefined) initQuiz();
+}
+
+/* Renders quiz question area */
+function renderQuiz(){
+  const area = document.getElementById('quiz-area');
+  area.innerHTML = '';
+  const qIdx = state.quiz.index;
+  if(qIdx >= QUIZ.length){
+    // show final result
+    area.innerHTML = `<div><h2>Quiz completed</h2><p class="small">Score: ${state.quiz.correct} / ${QUIZ.length}</p>
+      <div style="margin-top:8px"><button class="btn" onclick="finalizeQuiz()">Finish & Award Badges</button></div></div>`;
+    return;
+  }
+  const q = QUIZ[qIdx];
+  const qbox = document.createElement('div');
+  qbox.innerHTML = `<h3 style="margin-top:0">${qIdx+1}. ${__(q.q)}</h3>`;
+  q.options.forEach((opt, idx)=>{
+    const optDiv = document.createElement('div');
+    optDiv.className = 'quiz-opt';
+    optDiv.innerText = opt;
+    optDiv.onclick = ()=>{ answerQuiz(qIdx, idx, optDiv); };
+    qbox.appendChild(optDiv);
+  });
+  area.appendChild(qbox);
+}
+
+/* On answering */
+function answerQuiz(qIdx, idx, optDiv){
+  // prevent double answer
+  if(state.quiz.answered.includes(qIdx)) return;
+  state.quiz.answered.push(qIdx);
+  const correct = (idx === QUIZ[qIdx].answer);
+  if(correct){
+    state.quiz.correct++;
+    optDiv.classList.add('correct');
+  } else {
+    optDiv.classList.add('wrong');
+    // mark correct option visually
+    // find sibling correct
+    const siblings = optDiv.parentElement.children;
+    for(let s of siblings){ if(s.innerText === QUIZ[qIdx].options[QUIZ[qIdx].answer]) s.classList.add('correct'); }
+  }
+  // next question after short delay
+  setTimeout(()=>{ state.quiz.index++; saveQuizState(); renderQuiz(); }, 700);
+}
+
+function saveQuizState(){
+  localStorage.setItem(KEY_QUIZ_SCORE, JSON.stringify({correct: state.quiz.correct, total: state.quiz.index}));
+}
+
+/* Finalize & award badges */
+function finalizeQuiz(){
+  // For every 2 correct answers -> award 1 badge
+  const earned = Math.floor(state.quiz.correct / 2);
+  const existing = JSON.parse(localStorage.getItem(KEY_BADGES) || '[]');
+  const newBadges = [];
+  for(let i=0;i<earned;i++){
+    const badgeKey = `Badge-${Date.now()}-${i}`;
+    existing.push({ id: badgeKey, label: `Learner Badge ${existing.length + 1}`, awardedAt: Date.now() });
+    newBadges.push(badgeKey);
+  }
+  localStorage.setItem(KEY_BADGES, JSON.stringify(existing));
+  // save quiz score too
+  saveQuizState();
+  alert(`Quiz done! You earned ${earned} new badge(s).`);
+  updateBadges();
+  updateGlobalProgress();
+}
+
+/* -------------------------
+   Rendering badges & global progress
+--------------------------*/
+function updateBadges(){
+  const badges = JSON.parse(localStorage.getItem(KEY_BADGES) || '[]');
+  const area = document.getElementById('badges-area');
+  const sidebar = document.getElementById('sidebar-badges');
+  area.innerHTML = ''; sidebar.innerHTML = '';
+  badges.forEach(b=>{
+    const el = document.createElement('div'); el.className='badge'; el.innerText = b.label || 'Badge';
+    area.appendChild(el);
+    const s = el.cloneNode(true); s.style.padding='6px 8px'; s.style.fontSize='12px'; sidebar.appendChild(s);
+  });
+}
+
+/* Global progress: simple metric = average of completed lessons + quiz fraction */
+function updateGlobalProgress(){
+  const p = JSON.parse(localStorage.getItem(KEY_PROGRESS) || '{}');
+  const lessonVals = Object.values(p);
+  const lessonAvg = lessonVals.length ? lessonVals.reduce((a,b)=>a+Number(b),0)/lessonVals.length : 0;
+  const quizSaved = JSON.parse(localStorage.getItem(KEY_QUIZ_SCORE) || '{}');
+  const quizFraction = quizSaved && quizSaved.total ? (quizSaved.correct / QUIZ.length) * 100 : 0;
+  const global = Math.round((lessonAvg*0.6) + (quizFraction*0.4));
+  document.getElementById('global-progress').style.width = global + '%';
+  document.getElementById('sidebar-progress').style.width = global + '%';
+}
+
+/* -------------------------
+   Progress tracking panel
+--------------------------*/
+function renderTracking(){
+  const wrap = document.getElementById('tracking-list');
+  wrap.innerHTML = '';
+  const p = JSON.parse(localStorage.getItem(KEY_PROGRESS) || '{}');
+  const dl = JSON.parse(localStorage.getItem(KEY_DOWNLOADS) || '{}');
+  // show lessons
+  Object.keys(LESSONS).forEach(lessonKey=>{
+    const item = LESSONS[lessonKey];
+    const percent = p[item.id] || p[lessonKey] || 0;
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.style.marginBottom = '8px';
+    div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <b>${__(item.title)}</b><div class="muted" style="font-size:13px">Completed: ${percent}%</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+        <div class="progress-shell" style="width:160px"><div class="progress-fill" style="width:${percent}%"></div></div>
+        <div><button class="btn secondary" onclick="downloadLesson('${item.id}')">${dl[item.id] ? 'Downloaded' : 'Download lesson'}</button></div>
+      </div>
+    </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function downloadLesson(id){
+  // mark lesson as downloaded (prototype)
+  const downloads = JSON.parse(localStorage.getItem(KEY_DOWNLOADS) || '{}');
+  downloads[id] = { id: id, title: __(LESSONS[id].title), video: LESSONS[id].steps.map(s=>s.video) };
+  localStorage.setItem(KEY_DOWNLOADS, JSON.stringify(downloads));
+  alert('Lesson marked downloaded (prototype). For real offline, download video files into the app bundle.');
+  renderTracking();
+  renderOffline();
+}
+
+/* -------------------------
+   Offline panel: list downloaded videos/lessons
+--------------------------*/
+function renderOffline(){
+  const wrap = document.getElementById('offline-list');
+  wrap.innerHTML = '';
+  const downloads = JSON.parse(localStorage.getItem(KEY_DOWNLOADS) || '{}');
+  const keys = Object.keys(downloads);
+  if(!keys.length){ wrap.innerHTML = '<div class="muted">No downloaded items yet. Use Download buttons in Dictionary or Tracking.</div>'; return; }
+  keys.forEach(k=>{
+    const it = downloads[k];
+    const div = document.createElement('div'); div.className='card';
+    div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div><b>${it.title}</b><div class="muted" style="font-size:13px">Downloaded: ${new Date(it.downloadedAt || Date.now()).toLocaleString()}</div></div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+        <button class="btn" onclick="playOffline('${k}')">Play</button>
+        <button class="btn secondary" onclick="removeDownload('${k}')">Remove</button>
+      </div>
+    </div>
+    <div id="offline-player-${k}" style="margin-top:10px;display:none"></div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function playOffline(k){
+  const el = document.getElementById('offline-player-'+k);
+  if(!el) return;
+  const downloads = JSON.parse(localStorage.getItem(KEY_DOWNLOADS) || '{}');
+  const it = downloads[k];
+  // if lesson -> array, if word -> single video
+  let html = '';
+  if(Array.isArray(it.video)){
+    it.video.forEach(v=> html += `<video controls style="margin-top:8px" src="${v}"></video>`);
+  } else {
+    html = `<video controls style="margin-top:8px" src="${it.video}"></video>`;
+  }
+  el.innerHTML = html;
+  el.style.display = el.style.display === 'block' ? 'none' : 'block';
+}
+
+function removeDownload(k){
+  const downloads = JSON.parse(localStorage.getItem(KEY_DOWNLOADS) || '{}');
+  delete downloads[k];
+  localStorage.setItem(KEY_DOWNLOADS, JSON.stringify(downloads));
+  renderOffline();
+  renderDictionary();
+  renderTracking();
+}
+
+/* -------------------------
+   Languages: setLang updates UI text where necessary
+--------------------------*/
+function setLang(l){
+  state.lang = l;
+  localStorage.setItem('signlink_lang_v1', l);
+  // Update static texts (simple)
+  document.querySelectorAll('.tagline').forEach(el=>el.innerText = (l==='en' ? 'A learning app for Deaf & Mute people' : l==='hi' ? 'बधिर और मूक लोगों के लिए एक शिक्षण ऐप' : 'విచ్ఛిన్నుల మరియు మాట్లాడని వారి కొరకు నేర్చుకునే యాప్'));
+  // Reload panels content where text is language-dependent
+  renderDictionary(); initLessons(); renderTracking(); renderOffline(); renderTeacher();
+  document.getElementById('lang-note').innerText = (l==='en' ? 'Interface set to English' : l==='hi' ? 'इंटरफ़ेस हिन्दी में सेट किया गया' : 'ఇంటర్ఫేస్ తెలుగు లో సెట్ చేయబడింది');
+}
+
+/* -------------------------
+   Teacher dashboard (local stub)
+--------------------------*/
+function renderTeacher(){
+  const wrap = document.getElementById('teacher-view');
+  const p = JSON.parse(localStorage.getItem(KEY_PROGRESS) || '{}');
+  const badges = JSON.parse(localStorage.getItem(KEY_BADGES) || '[]');
+  wrap.innerHTML = `<div>Students (local demo): <b>1</b> — ${state.currentUser ? state.currentUser.name : 'Guest'}</div>
+    <div style="margin-top:8px">Progress: ${JSON.stringify(p)}</div>
+    <div style="margin-top:8px">Badges: ${badges.length}</div>`;
+}
+
+/* -------------------------
+   Profile render
+--------------------------*/
+function renderProfile(){
+  const user = state.currentUser || JSON.parse(localStorage.getItem(KEY_USER) || 'null');
+  if(!user) return;
+  document.getElementById('profile-name').innerText = user.name || '—';
+  document.getElementById('profile-email').innerText = user.email || '—';
+  document.getElementById('profile-age').innerText = user.age || '—';
+  document.getElementById('profile-gender').innerText = user.gender || '—';
+  document.getElementById('profile-dob').innerText = user.dob || '—';
+}
+
+/* -------------------------
+   Utility: load everything useful after login
+--------------------------*/
+function loadAllPanels(){
+  renderDictionary();
+  initLessons();
+  initQuiz();
+  renderTracking();
+  renderOffline();
+  updateBadges();
+  updateGlobalProgress();
+}
+
+/* -------------------------
+   Startup: load saved language and login
+--------------------------*/
+(function startup(){
+  const savedLang = localStorage.getItem('signlink_lang_v1') || 'en';
+  state.lang = savedLang;
+  // check login
+  const logged = localStorage.getItem('signlink_loggedin_v1') === 'true';
+  if(logged){
+    const stored = JSON.parse(localStorage.getItem(KEY_USER) || 'null');
+    state.currentUser = stored;
+    showSignedIn();
+    navigate('home');
+    renderProfile();
+    loadAllPanels();
+  } else {
+    // show signup panel
+    showPanel('signup');
+    // ensure panels hidden
+    ['home','basic','advanced','dictionary','lessons','gamification','tracking','offline','languages','teacher','chat','profile'].forEach(id=>{
+      document.getElementById('panel-'+id).style.display='none';
+    });
+  }
+  // attach initial UI language
+  setLang(state.lang);
+})();
+
+/* -------------------------
+   Small helpers for demo UX
+--------------------------*/
+function navigateToLandingAfterLogin(){
+  // show landing with big title moment then home
+  alert('Welcome to SignLink! You are signed in — now open Basic features to explore.');
+}
+
+/* -------------------------
+   Public functions used in inline onclicks
+--------------------------*/
+window.showPanel = showPanel;
+window.signup = signup;
+window.login = login;
+window.navigate = navigate;
+window.signout = signout;
+window.renderDictionary = renderDictionary;
+window.initLessons = initLessons;
+window.lessonNext = lessonNext;
+window.completeLesson = completeLesson;
+window.downloadVideo = downloadVideo;
+window.downloadLesson = downloadLesson;
+window.renderTracking = renderTracking;
+window.renderOffline = renderOffline;
+window.setLang = setLang;
+window.playOffline = playOffline;
+window.removeDownload = removeDownload;
+window.initQuiz = initQuiz;
+window.renderQuiz = renderQuiz;
+window.answerQuiz = answerQuiz;
+window.finalizeQuiz = finalizeQuiz;
+window.renderTeacher = renderTeacher;
+window.renderProfile = renderProfile;
+
+</script>
+</body>
+</html>
